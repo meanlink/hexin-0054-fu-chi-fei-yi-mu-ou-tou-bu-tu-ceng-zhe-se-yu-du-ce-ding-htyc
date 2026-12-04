@@ -1,3 +1,4 @@
+import json
 import logging
 import signal
 import threading
@@ -34,7 +35,10 @@ def perform_one() -> bool:
 
         try:
             with conn.transaction():
-                result = Jsonb(run(conn, job["kind"], job["payload"]))
+                result = Jsonb(
+                    run(conn, job["kind"], job["payload"]),
+                    dumps=lambda value: json.dumps(value, ensure_ascii=False, default=str),
+                )
                 conn.execute(
                     "UPDATE jobs SET status='succeeded', result=%s, completed_at=now() WHERE id=%s",
                     (result, job["id"]),

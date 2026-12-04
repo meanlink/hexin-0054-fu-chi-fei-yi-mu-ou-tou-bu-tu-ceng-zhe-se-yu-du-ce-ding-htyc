@@ -12,7 +12,8 @@ def choose(conn, sample_id, actor, note):
         if current["sample_id"] == sample_id:
             return current
         raise DomainError(409, "The head profile already has an archived recipe")
-    if sample["state"] != "ready" or sample["operator_id"] == actor:
+    # 留样只认当时有效的合格判定：角度标废撤读未补齐、重分解未回到 ready 都不放行。
+    if sample["state"] != "ready" or sample.get("pending_angles") or sample["operator_id"] == actor:
         raise DomainError(409, "Selection needs an independently reviewed, conforming coupon")
     selection = conn.execute(
         "INSERT INTO coating_selections(head_id,sample_id,curator_id,note) VALUES (%s,%s,%s,%s) RETURNING *",
